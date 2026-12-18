@@ -58,6 +58,8 @@ public:
     void showChangedOptions();
 
 private:
+    void commitText(InputContext *ic, const std::string &text,
+                    const std::string &schema);
     std::string asciiModeName(bool abbrev);
     void maybeSyncProgramNameToSession();
     std::vector<std::string> snapshotOptions(const std::string &schema);
