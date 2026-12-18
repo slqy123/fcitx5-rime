@@ -26,6 +26,7 @@
 #include <fcitx-utils/misc.h>
 #include <fcitx-utils/standardpaths.h>
 #include <fcitx-utils/stringutils.h>
+#include <fcitx-utils/utf8.h>
 #include <fcitx/action.h>
 #include <fcitx/addoninstance.h>
 #include <fcitx/candidatelist.h>
@@ -682,11 +683,27 @@ void RimeEngine::sync(bool userTriggered) {
     api_->sync_user_data();
 }
 
+bool RimeEngine::isPairedPunctuation(const std::string &schema,
+                                     const std::string &text) const {
+    auto it = pairedPunctuations_.find(schema);
+    return it != pairedPunctuations_.end() && it->second.contains(text);
+}
+
 void RimeEngine::updateActionsForSchema(const std::string &schema) {
     RimeConfig config{};
 
     if (!api_->schema_open(schema.c_str(), &config)) {
         return;
+    }
+    for (const auto &path :
+         getListItemPath(api_, &config, "paired_punctuations")) {
+        const auto *pair = api_->config_get_cstring(&config, path.c_str());
+        if (!pair || utf8::lengthValidated(std::string_view(pair)) != 2) {
+            RIME_ERROR() << schema << "/" << path
+                         << " must contain two characters";
+            continue;
+        }
+        pairedPunctuations_[schema].emplace(pair);
     }
     auto switchPaths = getListItemPath(api_, &config, "switches");
     for (const auto &switchPath : switchPaths) {
@@ -723,6 +740,7 @@ void RimeEngine::updateActionsForSchema(const std::string &schema) {
 
 void RimeEngine::updateSchemaMenu() {
     schemas_.clear();
+    pairedPunctuations_.clear();
     schemActions_.clear();
     optionActions_.clear();
     RimeSchemaList list;

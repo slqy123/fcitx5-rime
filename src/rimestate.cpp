@@ -40,7 +40,18 @@
 
 namespace fcitx::rime {
 
-namespace {} // namespace
+void RimeState::commitText(InputContext *ic, const std::string &text,
+                           const std::string &schema) {
+    if (!engine_->isPairedPunctuation(schema, text)) {
+        ic->commitString(text);
+    } else if (ic->capabilityFlags().test(
+                   CapabilityFlag::CommitStringWithCursor)) {
+        ic->commitStringWithCursor(text, 1);
+    } else {
+        ic->commitString(text);
+        ic->forwardKey(Key(FcitxKey_Left));
+    }
+}
 
 RimeState::RimeState(RimeEngine *engine, InputContext &ic)
     : engine_(engine), ic_(ic) {}
@@ -230,7 +241,7 @@ void RimeState::keyEvent(KeyEvent &event) {
 
     RIME_STRUCT(RimeCommit, commit);
     if (api->get_commit(session, &commit)) {
-        ic->commitString(commit.text);
+        commitText(ic, commit.text, lastSchema);
         api->free_commit(&commit);
         engine_->instance()->resetCompose(ic);
     }
@@ -260,7 +271,7 @@ void RimeState::selectCandidate(InputContext *inputContext, int idx,
     }
     RIME_STRUCT(RimeCommit, commit);
     if (api->get_commit(session, &commit)) {
-        inputContext->commitString(commit.text);
+        commitText(inputContext, commit.text, currentSchema());
         api->free_commit(&commit);
     }
     updateUI(inputContext);

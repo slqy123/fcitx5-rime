@@ -167,6 +167,8 @@ public:
 #endif
 
     void allowNotification(std::string type = "");
+    bool isPairedPunctuation(const std::string &schema,
+                             const std::string &text) const;
     const auto &schemas() const { return schemas_; }
     const auto &optionActions() const { return optionActions_; };
 
@@ -218,6 +220,8 @@ private:
     FCITX_ADDON_DEPENDENCY_LOADER(notifications, instance_->addonManager());
 
     std::unordered_set<std::string> schemas_;
+    std::unordered_map<std::string, std::unordered_set<std::string>>
+        pairedPunctuations_;
     std::list<SimpleAction> schemActions_;
     std::unordered_map<std::string,
                        std::list<std::unique_ptr<RimeOptionAction>>>
